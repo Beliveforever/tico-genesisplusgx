@@ -4,6 +4,7 @@
 /// <rom>.srm (the Mega CD's backup RAM is kept by the core itself)
 
 #include "TicoCore.h"
+extern "C" void wo_game_loaded() __attribute__((weak));
 #include "TicoSession.h"
 #include "TicoVulkan.h"
 #include <archive.h>
@@ -949,7 +950,9 @@ bool TicoCore::LoadGame(const std::string &path)
     retro_set_controller_port_device(2, RETRO_DEVICE_JOYPAD);
     retro_set_controller_port_device(3, RETRO_DEVICE_JOYPAD);
 
+    rewindHistory_.clear();
     m_gameLoaded = true;
+    if (wo_game_loaded) wo_game_loaded();
     m_paused = false;
     tico_debug_log("LoadGame: Complete!");
 
@@ -981,7 +984,7 @@ void TicoCore::UnloadGame()
 // Frame execution
 //==============================================================================
 
-void TicoCore::RunFrame()
+void TicoCore::RunFrame(bool rewindEnabled,bool rewindHeld)
 {
     if (!m_gameLoaded || m_paused)
         return;
@@ -993,6 +996,7 @@ void TicoCore::RunFrame()
         retro_game_info info = {m_pendingSwapPath.c_str(), nullptr, 0, ""};
         if (m_diskControl.replace_image_index(index, &info) && m_diskControl.set_image_index(index))
         {
+            rewindHistory_.clear();
             m_currentDiscPath = m_pendingSwapPath;
             tico_debug_log("Disc changed to %s", m_pendingSwapPath.c_str());
         }
@@ -1002,6 +1006,19 @@ void TicoCore::RunFrame()
         m_swapPending = false;
     }
 
+    if(!rewindEnabled||IsHardcoreActive()){
+        rewindHistory_.clear();
+    }else if(rewindHeld){
+        if(rewindTick_++%3==0&&rewindHistory_.restore(retro_unserialize)){
+            if(m_audioFlushCallback)m_audioFlushCallback();
+            retro_run();
+            if(m_rcClient)rc_client_reset(m_rcClient);
+        }
+        return;
+    }else{
+        rewindTick_=0;
+        rewindHistory_.record(retro_serialize_size,retro_serialize);
+    }
     retro_run();
     tico::PlaytimeFrame(); // this frame's time to the player's playtime
 
@@ -1026,6 +1043,7 @@ void TicoCore::Reset()
 {
     if (m_gameLoaded)
     {
+        rewindHistory_.clear();
         retro_reset();
         // achievement progress restarts with the game
         if (m_rcClient)
@@ -1370,6 +1388,7 @@ bool TicoCore::LoadState(const std::string &path)
         m_audioFlushCallback();
     }
 
+    rewindHistory_.clear();
     bool success = retro_unserialize(data.data(), fileSize);
 
     if (success)

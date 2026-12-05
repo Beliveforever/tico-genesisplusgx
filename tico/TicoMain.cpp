@@ -93,6 +93,7 @@ static constexpr int kNavRepeatFrames = 6;
 // Fast forward (Display > Fast Forward): the hotkey, held or toggled, runs the
 // core at fast_forward_speed by emulating extra frames per presented one;
 // "unlimited" drops vsync instead.
+static bool g_rewindEnabled=false,g_rewindHeld=false;
 static bool g_ffHotkeyHeld = false;
 static bool g_ffLatched = false;
 static float g_ffFrameBudget = 0.0f;
@@ -1793,7 +1794,11 @@ void HandleInput()
         g_core->ClearInputs();
 
         // Player 1's fast-forward hotkey: its Switch button is not mapped.
-        const uint32_t ffButton = UpdateFastForward(numControllers > 0 ? controllers[0] : nullptr);
+        auto* primary=numControllers>0?controllers[0]:nullptr;
+        g_rewindEnabled=OverlayConfig::GetConfigValue("woplay_rewind","enabled")=="enabled";
+        const auto rewindButton=g_rewindEnabled?SwitchBitFor("StickR"):0;
+        g_rewindHeld=primary&&(SwitchButtonsHeld(primary)&rewindButton);
+        const uint32_t ffButton=UpdateFastForward(primary)|rewindButton;
         const bool analogDpad = OverlayConfig::GetConfigValue("analog_dpad", "enabled") != "disabled";
 
         for (int p = 0; p < numControllers; p++)
@@ -1872,7 +1877,7 @@ void Render()
         while (g_frameAccum >= 1.0)
         {
             g_frameAccum -= 1.0;
-            g_core->RunFrame();
+            g_core->RunFrame(g_rewindEnabled,g_rewindHeld);
         }
         if (g_offerResume)
             OfferResume();

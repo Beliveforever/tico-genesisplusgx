@@ -1,6 +1,7 @@
 /// @file TicoCore.h
 /// @brief Simplified libretro frontend for Genesis Plus GX with tico overlay
 #pragma once
+#include "../../GBAStationEX/tools/cores/native/rewind_history.hpp"
 
 #include <string>
 #include <map>
@@ -77,7 +78,7 @@ public:
     void UnloadGame();
 
     /// @brief Run a single frame
-    void RunFrame();
+    void RunFrame(bool rewindEnabled=false,bool rewindHeld=false);
 
     /// @brief Reset the game
     void Reset();
@@ -171,6 +172,8 @@ public:
     }
 
 private:
+    WoPlayRewindHistory rewindHistory_;
+    unsigned rewindTick_=0;
     void InitializeCore();
     void SetupCallbacks();
 

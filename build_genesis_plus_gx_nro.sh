@@ -43,7 +43,7 @@ echo "NVK: $NVK_ARCHIVE_SRC"
 echo "--- Step 1: Building Genesis Plus GX static library ---"
 
 cd "$ROOT_DIR"
-make -f Makefile.libretro clean platform=libnx 2>/dev/null || true
+if [ "${GENESIS_CLEAN:-0}" = 1 ]; then make -f Makefile.libretro clean platform=libnx || exit 1; fi
 make -f Makefile.libretro -j$(nproc) platform=libnx
 
 STATIC_LIB="$ROOT_DIR/genesis_plus_gx_libretro_libnx.a"
@@ -64,7 +64,7 @@ cd "$ROOT_DIR"
 # null thread pointer and crash on the first shader compile.
 GLSLANG_BUILD="$ROOT_DIR/build_glslang_nx"
 echo "--- Step 1b: Building glslang ---"
-cmake -S "$TICO_DIR/deps/glslang" -B "$GLSLANG_BUILD" -G Ninja \
+cmake -S "$TICO_DIR/deps/glslang" -B "$GLSLANG_BUILD" -G Ninja -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
     -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/Switch.cmake" -DCMAKE_BUILD_TYPE=Release \
     -DENABLE_OPT=OFF -DENABLE_HLSL=OFF -DENABLE_GLSLANG_BINARIES=OFF -DGLSLANG_TESTS=OFF \
     -DBUILD_EXTERNAL=OFF -DENABLE_SPVREMAPPER=OFF -DBUILD_SHARED_LIBS=OFF \
@@ -97,6 +97,7 @@ COMMON_FLAGS="$COMMON_FLAGS -I$ROOT_DIR/libretro -I$ROOT_DIR/libretro/libretro-c
 COMMON_FLAGS="$COMMON_FLAGS -I$ROOT_DIR/libretro/deps/libchdr/include"
 COMMON_FLAGS="$COMMON_FLAGS -I$ROOT_DIR/rcheevos/include -DRC_CLIENT_SUPPORTS_HASH"
 
+if [ -n "${WOPLAY_NATIVE_BUILD:-}" ]; then COMMON_FLAGS="$COMMON_FLAGS -DWOPLAY_TICO -I$ROOT_DIR/../woplay-mgba/tico/deps/usbhsfs/include"; fi
 CXXFLAGS="$COMMON_FLAGS -std=gnu++17 -fvisibility-inlines-hidden -fno-rtti -fno-exceptions"
 
 # Tico C++ sources
@@ -223,6 +224,11 @@ cp "$NVK_ARCHIVE_SRC" "$NVK_ARCHIVE"
 
 LINK_LIBS="$LINK_LIBS -lcurl -lsodium -lmbedtls -lmbedx509 -lmbedcrypto -larchive -lbz2 -llzma -llz4 -lz -lzstd"
 LINK_LIBS="$LINK_LIBS -lusbhsfs -lusbntfs -lnx -lm -lstdc++ -lpthread"
+
+if [ -n "${WOPLAY_NATIVE_BUILD:-}" ]; then
+    LINK_FLAGS="$LINK_FLAGS -Wl,--wrap=main,--wrap=envSetNextLoad -L$ROOT_DIR/../woplay-mgba/tico/deps/usbhsfs/lib"
+    LINK_LIBS="$LINK_LIBS -L$WOPLAY_NATIVE_BUILD -L$WOPLAY_NATIVE_BUILD/sdk $WOPLAY_NATIVE_BUILD/tico-menu.o -lexpat -lzstd -lwoplay_tico -lwoplay_native -lgbs_emulation -lgbs_core_common -lmbedcrypto"
+fi
 
 $CXX $LINK_FLAGS \
     "${TICO_OBJS[@]}" \

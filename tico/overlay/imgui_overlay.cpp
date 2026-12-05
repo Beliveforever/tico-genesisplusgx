@@ -290,4 +290,15 @@ OverlayUI::Action ConsumeAction() {
     return action;
 }
 
+#ifdef WOPLAY_TICO
+extern "C" const char* wo_builtin_module(){return "genesis_plus_gx";}
+extern "C" const char* wo_builtin_program(){return "tico-genesisplusgx.nro";}
+extern "C" unsigned long long WoPlayUploadMenuTexture(const unsigned char* pixels,int width,int height){
+    return (unsigned long long)TicoVulkan::CreateTextureRGBA(pixels,width,height);
+}
+extern "C" void WoPlayReleaseMenuTexture(unsigned long long texture){
+    TicoVulkan::DestroyTexture((ImTextureID)texture);
+}
+#endif
+
 } // namespace SwitchFrontend::ImGuiOverlay
