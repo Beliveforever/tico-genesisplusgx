@@ -43,11 +43,26 @@ foreach(field sources includes)
     list(TRANSFORM ${field} PREPEND "${ROOT}/")
 endforeach()
 # The host already links these codecs. Use one implementation for CD audio and ZIP.
-list(FILTER sources EXCLUDE REGEX "/(sound/tremor|deps/zlib-1[.]2[.]11)/")
+list(FILTER sources EXCLUDE REGEX "/deps/zlib-1[.]2[.]11/")
+if(ANDROID OR GBS_PLATFORM STREQUAL "ios")
+    set(audio_decoder USE_LIBTREMOR)
+    set(audio_header tremor/ivorbisfile.h)
+    # The YX5200 cartridge and static SDL_mixer embed different minimp3 versions.
+    foreach(api init decode_frame detect detect_buf detect_cb iterate iterate_buf iterate_cb
+            load load_buf load_cb ex_close ex_open ex_open_buf ex_open_cb ex_read ex_read_frame ex_seek)
+        set_property(SOURCE "${ROOT}/core/cart_hw/yx5200.c" APPEND PROPERTY COMPILE_DEFINITIONS
+            "mp3dec_${api}=yx5200_mp3dec_${api}")
+    endforeach()
+else()
+    list(FILTER sources EXCLUDE REGEX "/sound/tremor/")
+    set(audio_decoder USE_LIBVORBIS)
+    set(audio_header vorbis/vorbisfile.h)
+    set(audio_libraries vorbisfile vorbis ogg)
+endif()
 add_library(genesis_core STATIC genesis_memory.c ${sources})
 target_include_directories(genesis_core PRIVATE ${includes})
-target_compile_options(genesis_core PRIVATE -fno-strict-aliasing -include vorbis/vorbisfile.h)
-target_compile_definitions(genesis_core PRIVATE __LIBRETRO__ USE_LIBRETRO_VFS USE_LIBVORBIS USE_LIBCHDR
+target_compile_options(genesis_core PRIVATE -fno-strict-aliasing -include ${audio_header})
+target_compile_definitions(genesis_core PRIVATE __LIBRETRO__ USE_LIBRETRO_VFS ${audio_decoder} USE_LIBCHDR
     USE_PER_SOUND_CHANNELS_CONFIG _7ZIP_ST ZSTD_DISABLE_ASM LSB_FIRST HAVE_ZLIB BYTE_ORDER=LITTLE_ENDIAN
     M68K_OVERCLOCK_SHIFT=20 Z80_OVERCLOCK_SHIFT=20 HAVE_YM3438_CORE HAVE_OPLL_CORE MAXROMSIZE=33554432
     USE_16BPP_RENDERING FRONTEND_SUPPORTS_RGB565 "INLINE=static inline")
@@ -63,7 +78,7 @@ target_compile_definitions(rcheevos PUBLIC RC_CLIENT_SUPPORTS_HASH PRIVATE md5_f
 set(target woplay-genesis_plus_gx)
 set(core_name "Genesis Plus GX")
 set(core_definition WOPLAY_GENESIS)
-set(core_libraries genesis_core vorbisfile vorbis ogg z)
+set(core_libraries genesis_core ${audio_libraries} z)
 include("${HOST}/libretro_module.cmake")
 target_include_directories(${target} PRIVATE "${ROOT}/libretro")
 install(FILES module.json "${ROOT}/tico/module/icon.png" "${resources}/settings.json" DESTINATION .)
