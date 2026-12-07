@@ -2252,8 +2252,15 @@ int YM2612SaveContext(unsigned char *state)
   uint8 index;
   int bufferptr = 0;
 
-  /* save YM2612 context */
-  save_param(&ym2612, sizeof(ym2612));
+  /* The loader rebuilds these pointers from the saved algorithm and DT indexes. */
+  YM2612 context = ym2612;
+  for (c=0; c<6; c++)
+  {
+    FM_CH *ch = &context.CH[c];
+    ch->connect1 = ch->connect2 = ch->connect3 = ch->connect4 = ch->mem_connect = NULL;
+    for (s=0; s<4; s++) ch->SLOT[s].DT = NULL;
+  }
+  save_param(&context, sizeof(context));
 
   /* save DT table index for each channel slots */
   for (c=0; c<6; c++)

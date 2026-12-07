@@ -56,6 +56,25 @@ static struct
 
 static uint8 latch;
 
+size_t tico_netplay_pad_state_size(void)
+{
+  return sizeof(gamepad) + sizeof(flipflop) + sizeof(latch);
+}
+
+void tico_netplay_read_pad_state(uint8 *state)
+{
+  memcpy(state, gamepad, sizeof(gamepad));
+  memcpy(state + sizeof(gamepad), flipflop, sizeof(flipflop));
+  state[sizeof(gamepad) + sizeof(flipflop)] = latch;
+}
+
+void tico_netplay_write_pad_state(const uint8 *state)
+{
+  memcpy(gamepad, state, sizeof(gamepad));
+  memcpy(flipflop, state + sizeof(gamepad), sizeof(flipflop));
+  latch = state[sizeof(gamepad) + sizeof(flipflop)];
+}
+
 
 void gamepad_reset(int port)
 {

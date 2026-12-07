@@ -44,6 +44,9 @@
 extern void gamepad_reset(int port);
 extern void gamepad_refresh(int port);
 extern void gamepad_end_frame(int port, unsigned int cycles);
+extern size_t tico_netplay_pad_state_size(void);
+extern void tico_netplay_read_pad_state(uint8 *state);
+extern void tico_netplay_write_pad_state(const uint8 *state);
 extern unsigned char gamepad_1_read(void);
 extern unsigned char gamepad_2_read(void);
 extern void gamepad_1_write(unsigned char data, unsigned char mask);

@@ -1,9 +1,42 @@
 #include "shared.h"
+#include "gamepad.h"
 #include <libretro.h>
 
 static bool is_md(void)
 {
     return (system_hw & SYSTEM_PBC) == SYSTEM_MD;
+}
+
+size_t tico_netplay_sram_size(void)
+{
+    return sram.on ? 0x10000 : 0;
+}
+
+/* The ordinary state loader resets the controller latch and the bus refresh phase.
+ * Keep them in the network snapshot without changing the on-disk state format. */
+size_t tico_netplay_extra_size(void)
+{
+    return tico_netplay_pad_state_size() + sizeof(m68k.refresh_cycles) + sizeof(odd_frame) + sizeof(v_counter);
+}
+
+void tico_netplay_read_extra(uint8 *state)
+{
+    tico_netplay_read_pad_state(state);
+    state += tico_netplay_pad_state_size();
+    memcpy(state, &m68k.refresh_cycles, sizeof(m68k.refresh_cycles));
+    state += sizeof(m68k.refresh_cycles);
+    *state++ = odd_frame;
+    memcpy(state, &v_counter, sizeof(v_counter));
+}
+
+void tico_netplay_write_extra(const uint8 *state)
+{
+    tico_netplay_write_pad_state(state);
+    state += tico_netplay_pad_state_size();
+    memcpy(&m68k.refresh_cycles, state, sizeof(m68k.refresh_cycles));
+    state += sizeof(m68k.refresh_cycles);
+    odd_frame = *state++;
+    memcpy(&v_counter, state, sizeof(v_counter));
 }
 
 bool tico_work_ram(unsigned region, const uint8_t **data, size_t *size, uint32_t *address, uint32_t *bank)
