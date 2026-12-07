@@ -2376,7 +2376,7 @@ static void check_variables(bool first_run) {
 }
 
 /* Cheat Support */
-static uint32_t decode_cheat(char *string, int index) {
+static uint32_t decode_cheat(const char *string, CHEATENTRY *entry) {
   char *p;
   int i, n;
   uint32_t len = 0;
@@ -2431,7 +2431,7 @@ static uint32_t decode_cheat(char *string, int index) {
     }
 
     /*Patch and PAR*/
-    else if ((strlen(string) >= 9) && (string[6] == ':')) {
+    else if ((strlen(string) == 9 || strlen(string) == 11) && (string[6] == ':')) {
       /* decode 24-bit address */
       for (i = 0; i < 6; i++) {
         p = strchr(arvalidchars, *string++);
@@ -2440,17 +2440,17 @@ static uint32_t decode_cheat(char *string, int index) {
         n = (p - arvalidchars) & 0xF;
         address |= (n << ((5 - i) * 4));
       }
-      /* decode 16-bit data */
+      /* Decode two or four digits without reading beyond the value. */
       string++;
-      for (i = 0; i < 4; i++) {
+      const unsigned digits = strlen(string);
+      for (unsigned digit = 0; digit < digits; digit++) {
         p = strchr(arvalidchars, *string++);
         if (!p)
-          break;
+          return 0;
         n = (p - arvalidchars) & 0xF;
-        data |= (n << ((3 - i) * 4));
+        data = (data << 4) | n;
       }
-      /* code length */
-      len = 11;
+      len = 7 + digits;
     }
   } else {
     /*If System is Master-based*/
@@ -2588,12 +2588,17 @@ static uint32_t decode_cheat(char *string, int index) {
   /* Valid code found ? */
   if (len) {
     /* update cheat address & data values */
-    cheatlist[index].address = address;
-    cheatlist[index].data = data;
-    cheatlist[index].old = ref;
+    entry->address = address;
+    entry->data = data;
+    entry->old = ref;
   }
   /* return code length (0 = invalid) */
   return len;
+}
+
+bool tico_validate_genesis_cheat(const char *code) {
+  CHEATENTRY decoded = {0};
+  return code && *code && decode_cheat(code, &decoded) == strlen(code);
 }
 
 static void apply_cheats(void) {
@@ -3374,24 +3379,22 @@ void retro_cheat_set(unsigned index, bool enabled, const char *code) {
   buff = strtok(codeCopy, "+");
 
   while (buff != NULL) {
-    /* interpret code and check if this is a valid cheat code */
-    if (decode_cheat((char *)buff, maxcheats)) {
+    CHEATENTRY decoded = {0};
+    if (decode_cheat(buff, &decoded) == strlen(buff)) {
       int i;
 
       /* check if cheat code already exists */
       for (i = 0; i < maxcheats; i++) {
-        if ((cheatlist[i].address == cheatlist[maxcheats].address) &&
-            (cheatlist[i].data == cheatlist[maxcheats].data))
+        if ((cheatlist[i].address == decoded.address) &&
+            (cheatlist[i].data == decoded.data))
           break;
       }
 
-      /* cheat can be enabled or disabled */
-      cheatlist[i].enable = enabled;
-
-      /* if new cheat code, check current cheat count */
-      if ((i == maxcheats) && (i < MAX_CHEATS)) {
-        /* increment cheat count */
-        maxcheats++;
+      if (i < maxcheats)
+        cheatlist[i].enable = enabled;
+      else if (maxcheats < MAX_CHEATS) {
+        decoded.enable = enabled;
+        cheatlist[maxcheats++] = decoded;
       }
     }
     buff = strtok(NULL, "+");
