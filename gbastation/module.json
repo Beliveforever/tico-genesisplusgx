@@ -118,10 +118,14 @@
       }
     }
   ],
-  "version": "0.0.2",
+  "version": "0.0.9",
   "hostSessionVersion": 1,
+  "switchReturnVersion": 1,
+  "userStorageVersion": 1,
   "profileStorageVersion": 1,
   "executables": {
+    "linux": "woplay-genesis_plus_gx",
+    "macos": "woplay-genesis_plus_gx",
     "windows": "woplay-genesis_plus_gx.exe"
   },
   "nro": "woplay-genesis_plus_gx.nro",

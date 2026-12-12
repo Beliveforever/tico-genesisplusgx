@@ -258,8 +258,10 @@ int state_save(unsigned char *state)
     save_param(&m68k.stopped, sizeof(m68k.stopped));
   }
 
-  /* Z80 */ 
-  save_param(&Z80, sizeof(Z80_Regs));
+  /* The IRQ callback is rebuilt on load. Its process address is not state. */
+  Z80_Regs z80_context = Z80;
+  z80_context.irq_callback = NULL;
+  save_param(&z80_context, sizeof(Z80_Regs));
 
   /* External HW */
   if (system_hw == SYSTEM_MCD)
