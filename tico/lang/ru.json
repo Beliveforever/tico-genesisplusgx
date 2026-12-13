@@ -96,6 +96,7 @@
     "settings_genesis_plus_gx_enhanced_vscroll": "Улучшенный верт. скроллинг тайлов",
     "settings_genesis_plus_gx_expansion_port": "Расширение CD (режим MD)",
     "settings_genesis_plus_gx_fast_forward_hotkey": "Кнопка перемотки",
+    "settings_genesis_plus_gx_fast_forward_audio": "Audio during limited fast-forward",
     "settings_genesis_plus_gx_fast_forward_mode": "Режим перемотки",
     "settings_genesis_plus_gx_fast_forward_speed": "Скорость перемотки",
     "settings_genesis_plus_gx_fm_preamp": "Предусиление FM",

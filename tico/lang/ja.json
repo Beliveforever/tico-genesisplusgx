@@ -98,6 +98,7 @@
     "settings_genesis_plus_gx_enhanced_vscroll": "VScroll拡張",
     "settings_genesis_plus_gx_expansion_port": "拡張ポート",
     "settings_genesis_plus_gx_fast_forward_hotkey": "早送りボタン",
+    "settings_genesis_plus_gx_fast_forward_audio": "Audio during limited fast-forward",
     "settings_genesis_plus_gx_fast_forward_mode": "早送りモード",
     "settings_genesis_plus_gx_fast_forward_speed": "早送りの速度",
     "settings_genesis_plus_gx_fm_preamp": "FM プリアンプレベル",
