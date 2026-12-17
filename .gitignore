@@ -24,3 +24,7 @@ build_glslang_nx
 
 # TicoSecure build secret (shared with tico)
 /tico/TicoSecret.h
+
+# Local WoPlay builds and logs
+/build/
+/wo-*.log
